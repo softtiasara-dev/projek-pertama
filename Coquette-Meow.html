@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coquette Meow</title>
+<style>
+  body { margin: 0; padding: 16px; text-align: center; color: #a8326b; font-family: Georgia, serif;
+         background: repeating-linear-gradient(90deg, #ffe4ef 0 30px, #fff3f8 30px 60px); }
+  h1 { margin: 4px; font-style: italic; }
+  canvas { width: 100%; max-width: 800px; border: 6px double #e75a97; border-radius: 22px;
+           box-shadow: 0 10px 30px rgba(200, 60, 120, .3); }
+  button { font: 16px Georgia, serif; color: white; background: #e75a97; border: 0; border-radius: 20px; padding: 10px 24px; }
+</style>
+</head>
+<body>
+<h1>🎀 Coquette Meow 🎀</h1>
+<p>← → untuk jalan, ↑ atau Space untuk lompat. Kutip hati, elak bola benang, cari kotak hadiah!</p>
+<canvas id="papan" width="800" height="400"></canvas>
+<p><button onclick="mula(); this.blur()">Main semula</button>
+<button onclick="muzik(this); this.blur()">🎵 Muzik: Off</button>
+<button onclick="window.open('https://open.spotify.com/search/Apocalypse%20Cigarettes%20After%20Sex'); this.blur()">🎧 Lagu CAS di Spotify</button></p>
+
+<script>
+var ctx = document.getElementById("papan").getContext("2d");
+var tekan = {};
+var kucing, hati, benang, skor, nyawa, status, kamera, masa = 0;
+var HUJUNG = 3000;
+
+// lantai dan platform: x, y, lebar, tinggi
+var tanah = [
+  [0, 340, 600, 60], [700, 340, 500, 60], [1300, 340, 700, 60], [2100, 340, 1100, 60],
+  [250, 250, 120, 20], [450, 190, 110, 20], [850, 250, 140, 20], [1050, 180, 110, 20],
+  [1500, 260, 120, 20], [1700, 200, 120, 20], [2350, 250, 130, 20], [2550, 180, 120, 20]
+];
+
+function mula() {
+  kucing = {x: 60, y: 280, vx: 0, vy: 0, w: 36, h: 44, bumi: false, muka: 1, kebal: 0};
+  hati = [[310,215],[505,155],[650,250],[920,215],[1105,145],[1250,250],[1560,225],[1760,165],
+          [2050,250],[2415,215],[2610,145],[2800,300]].map(function (h) { return {x: h[0], y: h[1], ada: true}; });
+  benang = [[880,1000,1],[1380,1600,1],[1750,1950,1],[2250,2500,1],[2650,2850,1]].map(function (b) {
+    return {x: b[0], min: b[0], max: b[1], arah: b[2]};
+  });
+  skor = 0; nyawa = 3; status = "main"; kamera = 0; tekan = {};
+}
+
+document.addEventListener("keydown", function (e) {
+  if (["ArrowLeft", "ArrowRight", "ArrowUp", "Space"].indexOf(e.code) >= 0) {
+    e.preventDefault();
+    tekan[e.code] = true;
+  }
+});
+document.addEventListener("keyup", function (e) { tekan[e.code] = false; });
+
+function cedera(jatuh) {
+  nyawa--;
+  kucing.kebal = 90;
+  if (nyawa <= 0) { status = "kalah"; return; }
+  if (jatuh) {
+    // muncul semula di tanah selamat sebelum lubang
+    var selamat = 60;
+    [760, 1360, 2160].forEach(function (x) { if (kucing.x > x) selamat = x; });
+    kucing.x = selamat; kucing.y = 280; kucing.vx = 0; kucing.vy = 0;
+  }
+}
+
+function gerak() {
+  masa++;
+  if (status !== "main") return;
+  var k = kucing;
+  k.vx = 0;
+  if (tekan.ArrowLeft) { k.vx = -4; k.muka = -1; }
+  if (tekan.ArrowRight) { k.vx = 4; k.muka = 1; }
+  if ((tekan.ArrowUp || tekan.Space) && k.bumi) { k.vy = -12.5; k.bumi = false; }
+  k.vy = Math.min(k.vy + 0.6, 12);
+  k.x = Math.max(0, Math.min(HUJUNG, k.x + k.vx));
+  var kakiLama = k.y + k.h;
+  k.y += k.vy;
+  k.bumi = false;
+  tanah.forEach(function (t) {
+    if (k.x + k.w > t[0] && k.x < t[0] + t[2] && k.vy >= 0 && kakiLama <= t[1] && k.y + k.h >= t[1]) {
+      k.y = t[1] - k.h; k.vy = 0; k.bumi = true;
+    }
+  });
+  if (k.y > 420) cedera(true);
+  if (k.kebal > 0) k.kebal--;
+
+  hati.forEach(function (h) {
+    if (h.ada && Math.abs(k.x + 18 - h.x) < 28 && Math.abs(k.y + 22 - h.y) < 34) { h.ada = false; skor++; }
+  });
+  benang.forEach(function (b) {
+    b.x += b.arah * 1.3;
+    if (b.x > b.max || b.x < b.min) b.arah *= -1;
+    if (k.kebal === 0 && Math.abs(k.x + 18 - b.x) < 28 && k.y + k.h > 312 && k.y < 340) cedera(false);
+  });
+  if (status === "main" && k.x > 2940 && k.y + k.h > 280) status = "menang";
+  kamera = Math.max(0, Math.min(k.x - 300, 2400));
+}
+
+function bulat(x, y, r, warna) {
+  var isi = warna;
+  if (r >= 5 && warna.length === 7) {   // bayang bulat, nampak 3D
+    isi = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r * 1.1);
+    isi.addColorStop(0, "#ffffff"); isi.addColorStop(0.35, warna); isi.addColorStop(1, gelap(warna));
+  }
+  ctx.fillStyle = isi; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+}
+function gelap(w) {
+  var n = parseInt(w.slice(1), 16);
+  return "rgb(" + ((n >> 16) * 0.75 | 0) + "," + (((n >> 8) & 255) * 0.65 | 0) + "," + ((n & 255) * 0.72 | 0) + ")";
+}
+function bentuk(titik, warna) {
+  ctx.fillStyle = warna; ctx.beginPath(); ctx.moveTo(titik[0][0], titik[0][1]);
+  titik.slice(1).forEach(function (p) { ctx.lineTo(p[0], p[1]); });
+  ctx.closePath(); ctx.fill();
+}
+function lukisHati(x, y, s, warna) {
+  ctx.fillStyle = warna; ctx.beginPath(); ctx.moveTo(x, y + s);
+  ctx.bezierCurveTo(x - s * 1.8, y - s * 0.2, x - s * 0.7, y - s * 1.3, x, y - s * 0.4);
+  ctx.bezierCurveTo(x + s * 0.7, y - s * 1.3, x + s * 1.8, y - s * 0.2, x, y + s);
+  ctx.fill();
+}
+function reben(x, y, s, warna) {
+  bentuk([[x, y], [x - s, y - s * 0.7], [x - s, y + s * 0.7]], warna);
+  bentuk([[x, y], [x + s, y - s * 0.7], [x + s, y + s * 0.7]], warna);
+  bentuk([[x, y], [x - s * 0.6, y + s * 1.3], [x - s * 0.1, y + s * 1.1]], warna);
+  bentuk([[x, y], [x + s * 0.6, y + s * 1.3], [x + s * 0.1, y + s * 1.1]], warna);
+  bulat(x, y, s * 0.28, "#c93d7c");
+}
+
+function latar() {
+  var g = ctx.createLinearGradient(0, 0, 0, 400);
+  g.addColorStop(0, "#ffc2dc"); g.addColorStop(1, "#fff6ee");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 800, 400);
+  var i, x;
+  for (i = 0; i < 8; i++) {   // awan
+    x = ((i * 230 - kamera * 0.2) % 1840 + 1840) % 1840 - 100;
+    var y = 50 + (i % 3) * 35;
+    bulat(x, y, 22, "#ffffffcc"); bulat(x + 26, y - 10, 28, "#ffffffcc"); bulat(x + 54, y, 20, "#ffffffcc");
+  }
+  for (i = 0; i < 9; i++) bulat(i * 220 - kamera * 0.4, 390, 130, i % 2 ? "#ffd3e4" : "#f9bdd6");
+  for (i = 0; i < 25; i++) {  // kelip-kelip
+    x = ((i * 137 - kamera * 0.6) % 850 + 850) % 850 - 25;
+    bulat(x, 30 + (i * 71) % 250, 1.5 + Math.sin(masa / 15 + i), "#ffffff");
+  }
+}
+
+function lukisKucing() {
+  var k = kucing;
+  if (k.kebal % 10 > 5) return;
+  var langkah = k.vx && k.bumi ? Math.sin(masa / 4) * 4 : 0;
+  ctx.save();
+  ctx.translate(k.x + 18, k.y);
+  ctx.scale(k.muka, 1);
+  ctx.strokeStyle = "#e9a066"; ctx.lineWidth = 7; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(-10, 34); ctx.quadraticCurveTo(-30, 32, -26, 14 + Math.sin(masa / 12) * 4); ctx.stroke();
+  bulat(0, 31, 12, "#f4b27a");                       // badan
+  bulat(-7 + langkah, 41, 5, "#fff1e2"); bulat(8 - langkah, 41, 5, "#fff1e2");
+  bentuk([[-15, 10], [-14, -7], [-2, 2]], "#f4b27a"); bentuk([[15, 10], [14, -7], [2, 2]], "#f4b27a");
+  bentuk([[-11, 5], [-11, -2], [-5, 3]], "#ff9fc2"); bentuk([[11, 5], [11, -2], [5, 3]], "#ff9fc2");
+  bulat(0, 13, 16, "#f4b27a");                       // kepala
+  bulat(3, 18, 8, "#fff1e2");
+  bulat(-4, 11, 3, "#4a2b3a"); bulat(8, 11, 3, "#4a2b3a");
+  bulat(-3, 10, 1, "white"); bulat(9, 10, 1, "white");
+  bulat(-9, 17, 3, "#ff8fb899"); bulat(13, 17, 3, "#ff8fb899");
+  bentuk([[1, 15], [5, 15], [3, 18]], "#d9567f");
+  reben(2, 27, 8, "#ff5fa2");
+  ctx.restore();
+}
+
+function lukis() {
+  latar();
+  ctx.save();
+  ctx.translate(-kamera, 0);
+  tanah.forEach(function (t) {   // sisi blok 3D
+    bentuk([[t[0] + t[2], t[1]], [t[0] + t[2] + 12, t[1] - 8], [t[0] + t[2] + 12, t[1] + t[3] - 8], [t[0] + t[2], t[1] + t[3]]], "#b8628a");
+    bentuk([[t[0], t[1]], [t[0] + 12, t[1] - 8], [t[0] + t[2] + 12, t[1] - 8], [t[0] + t[2], t[1]]], "#ffc4dc");
+  });
+  tanah.forEach(function (t) {
+    ctx.fillStyle = t[3] > 20 ? "#d98aa9" : "#fff0f6"; ctx.fillRect(t[0], t[1], t[2], t[3]);
+    ctx.fillStyle = "#ff8fbd"; ctx.fillRect(t[0], t[1], t[2], 8);
+    for (var x = t[0] + 10; x <= t[0] + t[2] - 10; x += 20) bulat(x, t[1] + 8, 10, "#ff8fbd");  // renda
+    if (t[3] <= 20) reben(t[0] + t[2] / 2, t[1] + 8, 9, "#ffffff");
+  });
+  hati.forEach(function (h, i) {
+    if (!h.ada) return;
+    var y = h.y + Math.sin(masa / 15 + i) * 4;
+    lukisHati(h.x, y, 12, "#ff3f8e"); bulat(h.x - 6, y - 4, 2.5, "white");
+  });
+  benang.forEach(function (b) {
+    bulat(b.x, 327, 13, "#a77bd8");
+    ctx.strokeStyle = "#e5d2fa"; ctx.lineWidth = 2;
+    for (var i = 0; i < 3; i++) {
+      var s = masa / 12 * b.arah + i * 1.2;
+      ctx.beginPath(); ctx.arc(b.x, 327, 9, s, s + 1.8); ctx.stroke();
+    }
+  });
+  ctx.fillStyle = "#ff77b0"; ctx.fillRect(2960, 290, 56, 50);   // kotak hadiah
+  ctx.fillStyle = "#fff0f6"; ctx.fillRect(2983, 290, 10, 50);
+  reben(2988, 282, 18, "#e0367f");
+  ctx.fillStyle = "#a8326b33";   // bayang kucing
+  if (kucing.bumi) { ctx.beginPath(); ctx.ellipse(kucing.x + 18, kucing.y + 45, 20, 4, 0, 0, Math.PI * 2); ctx.fill(); }
+  lukisKucing();
+  ctx.restore();
+
+  ctx.textAlign = "left"; ctx.font = "bold 20px Georgia"; ctx.fillStyle = "#a8326b";
+  ctx.fillText("Hati: " + skor + " / " + hati.length, 20, 30);
+  for (var n = 0; n < nyawa; n++) lukisHati(765 - n * 30, 24, 10, "#e0367f");
+  if (status !== "main") {
+    ctx.fillStyle = "#fff0f6ee"; ctx.fillRect(200, 130, 400, 130);
+    ctx.textAlign = "center"; ctx.fillStyle = "#a8326b"; ctx.font = "italic bold 34px Georgia";
+    ctx.fillText(status === "menang" ? "You menang! 🎀" : "Game over 😿", 400, 185);
+    ctx.font = "18px Georgia";
+    ctx.fillText("Hati dikutip: " + skor + ". Tekan Main semula.", 400, 228);
+  }
+}
+
+// 60 kali sesaat, sama laju pada semua skrin
+var lepas = null, baki = 0;
+function ulang(t) {
+  if (lepas !== null) baki += Math.min(t - lepas, 100);
+  lepas = t;
+  while (baki >= 1000 / 60) { gerak(); baki -= 1000 / 60; }
+  lukis();
+  requestAnimationFrame(ulang);
+}
+// muzik dreamy original, dijana oleh browser
+var audio = null, pemain = null, urutan = 0;
+var kord = [[261.6, 329.6, 392, 493.9], [220, 261.6, 329.6, 392], [174.6, 220, 261.6, 329.6], [196, 246.9, 293.7, 329.6]];
+function not(f, bila, lama, kuat) {
+  var o = audio.createOscillator(), g = audio.createGain();
+  o.type = "sine"; o.frequency.value = f;
+  g.gain.setValueAtTime(0, bila);
+  g.gain.linearRampToValueAtTime(kuat, bila + 0.15);
+  g.gain.linearRampToValueAtTime(0, bila + lama);
+  o.connect(g); g.connect(audio.destination);
+  o.start(bila); o.stop(bila + lama);
+}
+function mainKord() {
+  var k = kord[urutan++ % kord.length], t = audio.currentTime;
+  k.forEach(function (f, i) {
+    not(f, t, 3.4, 0.035);
+    not(f * 2, t + i * 0.8, 1.2, 0.03);
+  });
+}
+function muzik(butang) {
+  if (pemain) {
+    clearInterval(pemain); pemain = null; audio.close();
+    butang.textContent = "🎵 Muzik: Off";
+    return;
+  }
+  audio = new (window.AudioContext || window.webkitAudioContext)();
+  mainKord(); pemain = setInterval(mainKord, 3200);
+  butang.textContent = "🎵 Muzik: On";
+}
+mula();
+requestAnimationFrame(ulang);
+</script>
+</body>
+</html>
