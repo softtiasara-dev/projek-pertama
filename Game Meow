@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Game Meow</title>
+    <style>
+      body { background: lightpink; text-align: center; font-family: Arial, sans-serif; }
+      #kucing { font-size: 90px; background: none; border: none; cursor: pointer; touch-action: manipulation; }
+      .butang { font-size: 18px; padding: 10px 20px; }
+    </style>
+  </head>
+  <body>
+    <h1>Game Meow 🐾</h1>
+    <p>Tekan kucing tu secepat mungkin!</p>
+    <p>Masa: <span id="masa">10</span> saat</p>
+    <p>Skor: <span id="skor">0</span></p>
+    <button id="kucing" onclick="tekan()">🐱</button>
+    <h2 id="mesej"></h2>
+    <button class="butang" onclick="location.reload()">Main semula</button>
+
+    <script>
+      let skor = 0;
+      let masa = 10;
+      let timer = null;
+
+      function tekan() {
+        if (timer === null) {
+          timer = setInterval(kira, 1000);
+        }
+        skor++;
+        document.getElementById("skor").textContent = skor;
+        document.getElementById("mesej").textContent = "Meow!";
+      }
+
+      function kira() {
+        masa--;
+        document.getElementById("masa").textContent = masa;
+        if (masa === 0) {
+          clearInterval(timer);
+          document.getElementById("kucing").disabled = true;
+          document.getElementById("mesej").textContent = "Masa tamat! Skor: " + skor + " 😻";
+        }
+      }
+    </script>
+  </body>
+</html>
