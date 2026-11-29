@@ -8,15 +8,15 @@
 <style>
   html, body { margin:0; height:100%; background:#000; overflow:hidden; }
   canvas { display:block; }
-  h1 { position:fixed; top:6%; width:100%; margin:0; text-align:center; color:#eaf6ff;
+  h1 { position:fixed; top:6%; width:100%; margin:0; text-align:center; color:#FF33A3;
        font:700 clamp(40px,11vw,80px) 'Caveat',cursive;
-       text-shadow:0 0 8px #3b9dff,0 0 20px #1e6bff,0 0 40px #1e6bff; }
+       text-shadow:0 0 8px #FFC4E7,0 0 20px #FF33A3,0 0 40px #FFC4E7; }
   canvas, h1, #ucapan { transition:opacity 1.5s; }
   #ucapan { position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
             box-sizing:border-box; padding:24px; text-align:center; white-space:pre-line;
             color:#fff; opacity:0; pointer-events:none;
             font:700 clamp(30px,7vw,56px)/1.35 'Caveat',cursive;
-            text-shadow:0 0 8px #ff6fb5,0 0 24px #ff3d9a; }
+            text-shadow:0 0 8px #FF33A3,0 0 24px #FFC4E7; }
   body.tukar #ucapan { opacity:1; }
   body.tukar h1 { opacity:0; }
   body.tukar canvas { opacity:0.3; }
@@ -28,11 +28,14 @@
 </style>
 </head>
 <body>
-<h1>I Love You</h1>
+<h1>Happy Birthday Nurfariah</h1>
 <canvas id="c"></canvas>
 <button id="masuk">Enter Here</button>
-<div id="ucapan">Happy birthday Nurfariah, kakakku yang cantik.
-Semoga sentiasa jadi kakakku yang baik dan kayaa Aamiinn hihihi 🩷💕💟 !!</div>
+<div id="ucapan">Happy birthday kakakku yang cantik. 
+  Semoga sentiasa jadi kakakku yang baik dan kayaa Aamiinn hihihi. I may not say it often, but i'm so thankful that you're my sister.
+Thank you for every little thing you do, even the things i forget to thank you for.
+I hope life is as kind to you as you deserve.
+I love you, always 🩷💕💟 !!</div>
 <script>
 const c = document.getElementById("c"), x = c.getContext("2d");
 let W, H, S;
