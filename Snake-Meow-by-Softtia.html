@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <title>Snake Meow</title>
+    <style>
+      body { background: lightpink; text-align: center; font-family: Arial, sans-serif; }
+      canvas { background: white; border: 4px solid deeppink; }
+    </style>
+  </head>
+  <body>
+    <h1>Snake Meow 🐾</h1>
+    <p>Tekan arrow key untuk mula. Skor: <span id="skor">0</span></p>
+    <canvas id="papan" width="400" height="400"></canvas>
+    <h2 id="mesej"></h2>
+    <button onclick="location.reload()">Main semula</button>
+
+    <script>
+      const ctx = document.getElementById("papan").getContext("2d");
+      let kucing = [{x: 5, y: 10}];
+      let ikan = {x: 12, y: 10};
+      let arah = {x: 1, y: 0};
+      let arahBaru = arah;
+      let skor = 0;
+      let timer = null;
+      let tamat = false;
+
+      const kekunci = {
+        ArrowUp: {x: 0, y: -1},
+        ArrowDown: {x: 0, y: 1},
+        ArrowLeft: {x: -1, y: 0},
+        ArrowRight: {x: 1, y: 0}
+      };
+
+      document.addEventListener("keydown", function (e) {
+        const d = kekunci[e.key];
+        if (!d) return;
+        e.preventDefault();
+        if (tamat) return;
+        // tak boleh patah balik terus
+        if (d.x === -arah.x && d.y === -arah.y) return;
+        arahBaru = d;
+        if (timer === null) timer = setInterval(gerak, 150);
+      });
+
+      function lukis() {
+        ctx.clearRect(0, 0, 400, 400);
+        ctx.font = "18px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("🐟", ikan.x * 20 + 10, ikan.y * 20 + 10);
