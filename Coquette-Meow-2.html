@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coquette Meow</title>
+<style>
+  body { margin: 0; padding: 16px; text-align: center; color: #1f4e79; font-family: Georgia, serif;
+         background: repeating-linear-gradient(90deg, #dff3ff 0 30px, #f4fbff 30px 60px); }
+  h1 { margin: 4px; font-style: italic; }
+  canvas { width: 100%; max-width: 800px; border: 6px double #f59e0b; border-radius: 22px;
+           box-shadow: 0 10px 30px rgba(30, 100, 160, .25); }
+  button { font: 16px Arial, serif; color: white; background: #f59e0b; border: 0; border-radius: 20px; padding: 10px 24px; }
+</style>
+</head>
+<body>
+<h1>☀️ Coquette Meow ☀️</h1>
+<p>← → to move, ↑ or Space to jump. Collect hearts, dodge the yarn balls and find the gift box!</p>
+<canvas id="papan" width="1600" height="800"></canvas>
+<p><button onclick="mula(); this.blur()">Play again</button>
+<button onclick="muzik(this); this.blur()">🎵 Music: Off</button></p>
+
+<div id="spotify"></div>
+
+<script>
+// Paste your Spotify song link between the quotes
+var SPOTIFY_LINK = "";
+
+var jumpa = SPOTIFY_LINK.match(/track\/([A-Za-z0-9]+)/);
+if (jumpa) {
+  document.getElementById("spotify").innerHTML = '<iframe src="https://open.spotify.com/embed/track/' + jumpa[1] +
+    '" width="320" height="80" frameborder="0" allow="encrypted-media"></iframe>';
+}
+
+var skrin = document.getElementById("papan").getContext("2d");
+var kecil = document.createElement("canvas");
+kecil.width = 1600; kecil.height = 800;
+var ctx = kecil.getContext("2d");
+var tekan = {};
+var kucing, hati, benang, skor, nyawa, status, kamera, masa = 0;
+var HUJUNG, tanah, level = 1, tamatMasa, angin = 0, titis = [], perlu = 0;
+var JUMLAH = 1000;
+try { level = Math.min(JUMLAH, Math.max(1, parseInt(localStorage.getItem("meowLevel"), 10) || 1)); } catch (e) {}
+
+var MUSIM = [
+  {nama: "Happy 🌸",  tip: "Collect at least half of the hearts to open the gift!", langit: ["#6ec6ff", "#e8f8ff"], bukit: ["#a8e063", "#7cc96b"], atas: "#5cbf3a", jatuh: null},
+  {nama: "Winter ❄️", tip: "The ice is slippery!",              langit: ["#b9d6f7", "#f6fbff"], bukit: ["#e6f1ff", "#d0e3fb"], atas: "#ffffff", jatuh: "#ffffff"},
+  {nama: "Autumn 🍂", tip: "Strong wind pushes you back!",      langit: ["#ffc9a3", "#fff0e0"], bukit: ["#f4b183", "#e99a76"], atas: "#e8894f", jatuh: "#d9662f"},
+  {nama: "Rainy 🌧️", tip: "Dodge the big blue raindrops!",     langit: ["#9fa8d6", "#e6e4f5"], bukit: ["#b9bde3", "#a6abd8"], atas: "#8fa0e0", jatuh: "#6f86d6"},
+  {nama: "Dry ☀️",    tip: "Reach the gift before time runs out!", langit: ["#ffd98a", "#fff3d6"], bukit: ["#efc07a", "#e3ac68"], atas: "#d9a15c", jatuh: null},
+  {nama: "Sad 😿",    tip: "It's dark. You can only see nearby.", langit: ["#8d86ad", "#cfc6dd"], bukit: ["#a59cc0", "#938ab0"], atas: "#9d8fc4", jatuh: "#c9d4ff"},
+  {nama: "Funny 🤪",  tip: "Left and right are swapped!",       langit: ["#c8f5e0", "#fff2fa"], bukit: ["#ffd1f0", "#d9f7a8"], atas: "#c77dff", jatuh: "#ffd23f"}
+];
+// setiap musim 10 level
+function jenis() { return Math.floor((level - 1) / 10) % MUSIM.length; }
+function musim() { return MUSIM[jenis()]; }
+
+// nombor rawak yang sama setiap kali untuk level yang sama
+function rawak(benih) {
+  var a = benih * 9973 + 7;
+  return function () { a = (a * 16807) % 2147483647; return a / 2147483647; };
+}
+
+function mula() {
+  var r = rawak(level), susah = Math.min(level / 200, 1);
+  kucing = {x: 60, y: 280, vx: 0, vy: 0, w: 36, h: 44, bumi: false, muka: 1, kebal: 0};
+  tanah = []; hati = []; benang = []; titis = [];
+  var x = 0, bahagian = 4 + Math.floor(susah * 4);
+  for (var i = 0; i < bahagian; i++) {
+    var lebar = 480 + Math.floor(r() * 220);
+    tanah.push([x, 340, lebar, 60]);
+    var py = 240 + Math.floor(r() * 20), px = x + 150 + Math.floor(r() * 100);
+    tanah.push([px, py, 120, 20]);
+    hati.push({x: px + 60, y: py - 35, ada: true});
+    hati.push({x: x + lebar - 90, y: 305, ada: true});
+    if (i > 0) benang.push({x: x + 200, min: x + 190, max: x + lebar - 130, arah: 1, laju: 1 + susah * 1.5});
+    x += lebar;
+    if (i < bahagian - 1) x += 70 + Math.floor(r() * (25 + susah * 30));   // lubang
+  }
+  tanah.push([x, 340, 900, 60]);
+  HUJUNG = x + 300;
+  perlu = jenis() === 0 ? Math.ceil(hati.length / 2) : 0;
+  tamatMasa = Math.round((HUJUNG / 4) * (1.9 - susah * 0.4)) + 300;
+  skor = 0; nyawa = 3; status = "main"; kamera = 0; tekan = {};
+}
+
+function pergiLevel(n) {
+  level = Math.min(JUMLAH, Math.max(1, parseInt(n, 10) || 1));
+  try { localStorage.setItem("meowLevel", level); } catch (e) {}
+  mula();
+}
+
+document.addEventListener("keydown", function (e) {
+  if (["ArrowLeft", "ArrowRight", "ArrowUp", "Space"].indexOf(e.code) >= 0) {
+    e.preventDefault();
+    tekan[e.code] = true;
+  }
+});
+document.addEventListener("keydown", function (e) {
+  if (e.code === "Enter" && status === "menang" && level < JUMLAH) pergiLevel(level + 1);
+});
+document.addEventListener("keyup", function (e) { tekan[e.code] = false; });
+
+function cedera(jatuh) {
+  nyawa--;
+  kucing.kebal = 90;
+  if (nyawa <= 0) { status = "kalah"; return; }
+  if (jatuh) {
+    // muncul semula di tanah selamat sebelum lubang
+    var selamat = 60;
+    tanah.forEach(function (t) { if (t[3] > 20 && t[0] > 0 && kucing.x > t[0]) selamat = t[0] + 30; });
+    kucing.x = selamat; kucing.y = 280; kucing.vx = 0; kucing.vy = 0;
+  }
+}
+
+function gerak() {
+  masa++;
+  if (status !== "main") return;
+  var k = kucing, j = jenis();
+  var kiri = tekan.ArrowLeft, kanan = tekan.ArrowRight;
+  if (j === 6) { kiri = tekan.ArrowRight; kanan = tekan.ArrowLeft; }
+  var mahu = 0;
+  if (kiri) { mahu = -4; k.muka = -1; }
+  if (kanan) { mahu = 4; k.muka = 1; }
+  k.vx = j === 1 ? k.vx + (mahu - k.vx) * 0.07 : mahu;
+  angin = j === 2 && masa % 240 < 100 && k.bumi ? -1.6 : 0;
+  if ((tekan.ArrowUp || tekan.Space) && k.bumi) { k.vy = -12.5; k.bumi = false; }
+  k.vy = Math.min(k.vy + 0.6, 12);
+  k.x = Math.max(0, Math.min(HUJUNG, k.x + k.vx + angin));
+  var kakiLama = k.y + k.h;
+  k.y += k.vy;
+  k.bumi = false;
+  tanah.forEach(function (t) {
+    if (k.x + k.w > t[0] && k.x < t[0] + t[2] && k.vy >= 0 && kakiLama <= t[1] && k.y + k.h >= t[1]) {
+      k.y = t[1] - k.h; k.vy = 0; k.bumi = true;
+    }
+  });
+  if (k.y > 420) cedera(true);
+  if (k.kebal > 0) k.kebal--;
+
+  hati.forEach(function (h) {
+    if (h.ada && Math.abs(k.x + 18 - h.x) < 28 && Math.abs(k.y + 22 - h.y) < 34) { h.ada = false; skor++; }
+  });
+  benang.forEach(function (b) {
+    b.x += b.arah * b.laju;
+    if (b.x > b.max || b.x < b.min) b.arah *= -1;
+    if (k.kebal === 0 && Math.abs(k.x + 18 - b.x) < 28 && k.y + k.h > 312 && k.y < 340) cedera(false);
+  });
+  if (j === 3) {   // titisan hujan besar
+    if (masa % Math.max(35, 80 - Math.floor(level / 10)) === 0) titis.push({x: k.x + 60 + Math.random() * 300, y: -10});
+    titis.forEach(function (t) {
+      t.y += 3.5;
+      if (k.kebal === 0 && Math.abs(k.x + 18 - t.x) < 22 && Math.abs(k.y + 22 - t.y) < 28) cedera(false);
+    });
+    titis = titis.filter(function (t) { return t.y < 400; });
+  }
+  if (j === 4 && --tamatMasa <= 0) status = "kalah";
+  if (status === "main" && k.x > HUJUNG - 60 && k.y + k.h > 280 && skor >= perlu) status = "menang";
+  kamera = Math.max(0, Math.min(k.x - 300, HUJUNG - 600));
+}
+
+function bulat(x, y, r, warna) {
+  var isi = warna;
+  if (r >= 5 && warna.length === 7) {   // bayang bulat, nampak 3D
+    isi = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r * 1.1);
+    isi.addColorStop(0, "#ffffff"); isi.addColorStop(0.35, warna); isi.addColorStop(1, gelap(warna));
+  }
+  ctx.fillStyle = isi; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+}
+function gelap(w) {
+  var n = parseInt(w.slice(1), 16);
+  return "rgb(" + ((n >> 16) * 0.75 | 0) + "," + (((n >> 8) & 255) * 0.65 | 0) + "," + ((n & 255) * 0.72 | 0) + ")";
+}
+function bentuk(titik, warna) {
+  ctx.fillStyle = warna; ctx.beginPath(); ctx.moveTo(titik[0][0], titik[0][1]);
+  titik.slice(1).forEach(function (p) { ctx.lineTo(p[0], p[1]); });
+  ctx.closePath(); ctx.fill();
+}
+function lukisHati(x, y, s, warna) {
+  ctx.fillStyle = warna; ctx.beginPath(); ctx.moveTo(x, y + s);
+  ctx.bezierCurveTo(x - s * 1.8, y - s * 0.2, x - s * 0.7, y - s * 1.3, x, y - s * 0.4);
+  ctx.bezierCurveTo(x + s * 0.7, y - s * 1.3, x + s * 1.8, y - s * 0.2, x, y + s);
+  ctx.fill();
+}
+function reben(x, y, s, warna) {
+  bentuk([[x, y], [x - s, y - s * 0.7], [x - s, y + s * 0.7]], warna);
+  bentuk([[x, y], [x + s, y - s * 0.7], [x + s, y + s * 0.7]], warna);
+  bentuk([[x, y], [x - s * 0.6, y + s * 1.3], [x - s * 0.1, y + s * 1.1]], warna);
+  bentuk([[x, y], [x + s * 0.6, y + s * 1.3], [x + s * 0.1, y + s * 1.1]], warna);
+  bulat(x, y, s * 0.28, "#c93d7c");
+}
+
+// 5 pemandangan, bertukar setiap level
+function pemandangan(m) {
+  var p = (level - 1) % 5, i, x, t;
+  if (p === 0) {          // bukit dan matahari lembut
+    bulat(690, 105, 56, "#fff3a066"); bulat(690, 105, 38, "#ffd93b");
+    for (i = 0; i < 9; i++) bulat(i * 220 - kamera * 0.4, 390, 130, m.bukit[i % 2]);
+  } else if (p === 1) {   // gunung
+    for (i = 0; i < 8; i++) {
+      x = i * 260 - kamera * 0.3; t = 140 + (i % 3) * 40;
+      bentuk([[x - 190, 400], [x, t], [x + 190, 400]], m.bukit[i % 2]);
+      bentuk([[x - 38, t + 52], [x, t], [x + 38, t + 52], [x + 12, t + 40], [x - 12, t + 54]], "#ffffff");
+    }
+  } else if (p === 2) {   // istana
+    bulat(150, 100, 35, "#ffffff");
+    for (i = 0; i < 5; i++) {
+      x = i * 420 - kamera * 0.3;
+      ctx.fillStyle = m.bukit[0]; ctx.fillRect(x, 250, 180, 150);
+      [0, 70, 140].forEach(function (d) {
+        var atas = d === 70 ? 150 : 200;
+        ctx.fillStyle = m.bukit[0]; ctx.fillRect(x + d, atas, 40, 200);
+        bentuk([[x + d - 6, atas], [x + d + 20, atas - 50], [x + d + 46, atas]], m.bukit[1]);
+        ctx.fillStyle = "#fff3c4"; ctx.fillRect(x + d + 14, atas + 30, 12, 20);
+      });
+    }
+  } else if (p === 3) {   // hutan
+    for (i = 0; i < 20; i++) {
+      x = i * 105 - kamera * 0.4; t = 230 + (i * 37) % 60;
+      ctx.fillStyle = "#a9746e"; ctx.fillRect(x - 6, t, 12, 400 - t);
+      bulat(x, t, 45, m.bukit[i % 2]); bulat(x - 28, t + 22, 30, m.bukit[i % 2]); bulat(x + 28, t + 22, 30, m.bukit[i % 2]);
+    }
+  } else {                // bandar waktu senja
+    bulat(660, 100, 40, "#fff3c4"); bulat(678, 90, 34, m.langit[0]);
+    for (i = 0; i < 22; i++) {
+      x = i * 95 - kamera * 0.3; t = 180 + (i * 53) % 130;
+      ctx.fillStyle = m.bukit[i % 2]; ctx.fillRect(x, t, 75, 400 - t);
+      ctx.fillStyle = "#fff3c4";
+      for (var a = 0; a < 8; a++) ctx.fillRect(x + 12 + (a % 2) * 34, t + 15 + Math.floor(a / 2) * 32, 15, 15);
+    }
+  }
+}
+
+function latar() {
+  var g = ctx.createLinearGradient(0, 0, 0, 400);
+  var m = musim();
+  g.addColorStop(0, m.langit[0]); g.addColorStop(1, m.langit[1]);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 800, 400);
+  var i, x;
+  for (i = 0; i < 8; i++) {   // awan
+    x = ((i * 230 - kamera * 0.2) % 1840 + 1840) % 1840 - 100;
+    var y = 50 + (i % 3) * 35;
+    bulat(x, y, 22, "#ffffffcc"); bulat(x + 26, y - 10, 28, "#ffffffcc"); bulat(x + 54, y, 20, "#ffffffcc");
+  }
+  pemandangan(m);
+  if (m.jatuh) for (i = 0; i < 40; i++) {   // salji, daun, hujan, konfeti
+    var j = jenis(), laju = j === 3 ? 7 : j === 6 ? 2 : 1.2;
+    var jx = ((i * 97 - kamera * 0.5 - (j === 2 ? masa * 2 : 0)) % 840 + 840) % 840 - 20;
+    var jy = (i * 53 + masa * laju) % 400;
+    ctx.fillStyle = m.jatuh;
+    if (j === 3 || j === 5) ctx.fillRect(jx, jy, 2, 12);
+    else { ctx.beginPath(); ctx.ellipse(jx, jy, 5, j === 1 ? 5 : 3, i + masa / 30, 0, Math.PI * 2); ctx.fill(); }
+  }
+  if (jenis() === 4) bulat(690, 90, 40, "#ffb62e");
+  for (i = 0; i < 25; i++) {  // kelip-kelip
+    x = ((i * 137 - kamera * 0.6) % 850 + 850) % 850 - 25;
+    bulat(x, 30 + (i * 71) % 250, 1.5 + Math.sin(masa / 15 + i), "#ffffff");
+  }
+}
+
+function lukisKucing() {
+  var k = kucing;
+  if (k.kebal % 10 > 5) return;
+  var langkah = k.vx && k.bumi ? Math.sin(masa / 4) * 4 : 0;
+  ctx.save();
+  ctx.translate(k.x + 18, k.y);
+  ctx.scale(k.muka, 1);
+  ctx.strokeStyle = "#e9a066"; ctx.lineWidth = 7; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(-10, 34); ctx.quadraticCurveTo(-30, 32, -26, 14 + Math.sin(masa / 12) * 4); ctx.stroke();
+  bulat(0, 31, 12, "#f4b27a");                       // badan
+  bulat(-7 + langkah, 41, 5, "#fff1e2"); bulat(8 - langkah, 41, 5, "#fff1e2");
+  bentuk([[-15, 10], [-14, -7], [-2, 2]], "#f4b27a"); bentuk([[15, 10], [14, -7], [2, 2]], "#f4b27a");
+  bentuk([[-11, 5], [-11, -2], [-5, 3]], "#ff9fc2"); bentuk([[11, 5], [11, -2], [5, 3]], "#ff9fc2");
+  bulat(0, 13, 16, "#f4b27a");                       // kepala
+  bulat(3, 18, 8, "#fff1e2");
+  bulat(-4, 11, 3, "#4a2b3a"); bulat(8, 11, 3, "#4a2b3a");
+  bulat(-3, 10, 1, "white"); bulat(9, 10, 1, "white");
+  bulat(-9, 17, 3, "#ff8fb899"); bulat(13, 17, 3, "#ff8fb899");
+  bentuk([[1, 15], [5, 15], [3, 18]], "#d9567f");
+  reben(2, 27, 8, "#ff5fa2");
+  ctx.restore();
+}
+
+function lukis() {
+  ctx = kecil.getContext("2d");
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  latar();
+  ctx.save();
+  ctx.translate(-kamera, 0);
+  tanah.forEach(function (t) {   // sisi blok 3D
+    bentuk([[t[0] + t[2], t[1]], [t[0] + t[2] + 12, t[1] - 8], [t[0] + t[2] + 12, t[1] + t[3] - 8], [t[0] + t[2], t[1] + t[3]]], "#8a5a33");
+    bentuk([[t[0], t[1]], [t[0] + 12, t[1] - 8], [t[0] + t[2] + 12, t[1] - 8], [t[0] + t[2], t[1]]], "#b8e986");
+  });
+  tanah.forEach(function (t) {
+    ctx.fillStyle = t[3] > 20 ? "#c58b55" : "#fff0f6"; ctx.fillRect(t[0], t[1], t[2], t[3]);
+    ctx.fillStyle = musim().atas; ctx.fillRect(t[0], t[1], t[2], 8);
+    for (var x = t[0] + 10; x <= t[0] + t[2] - 10; x += 20) bulat(x, t[1] + 8, 10, musim().atas);  // renda
+    if (t[3] <= 20) reben(t[0] + t[2] / 2, t[1] + 8, 9, "#ffffff");
+  });
+  hati.forEach(function (h, i) {
+    if (!h.ada) return;
+    var y = h.y + Math.sin(masa / 15 + i) * 4;
+    lukisHati(h.x, y, 12, "#ff3f8e"); bulat(h.x - 6, y - 4, 2.5, "white");
+  });
+  benang.forEach(function (b) {
+    bulat(b.x, 327, 13, "#a77bd8");
+    ctx.strokeStyle = "#e5d2fa"; ctx.lineWidth = 2;
+    for (var i = 0; i < 3; i++) {
+      var s = masa / 12 * b.arah + i * 1.2;
+      ctx.beginPath(); ctx.arc(b.x, 327, 9, s, s + 1.8); ctx.stroke();
+    }
+  });
+  var gx = HUJUNG - 40;
+  ctx.fillStyle = "#ff77b0"; ctx.fillRect(gx, 290, 56, 50);   // kotak hadiah
+  ctx.fillStyle = "#fff0f6"; ctx.fillRect(gx + 23, 290, 10, 50);
+  reben(gx + 28, 282, 18, "#e0367f");
+  titis.forEach(function (t) { bulat(t.x, t.y, 9, "#5f7fe0"); });
+  ctx.fillStyle = "#1f4e7933";   // bayang kucing
+  if (kucing.bumi) { ctx.beginPath(); ctx.ellipse(kucing.x + 18, kucing.y + 45, 20, 4, 0, 0, Math.PI * 2); ctx.fill(); }
+  lukisKucing();
+  ctx.restore();
+
+  if (jenis() === 5) {   // gelap
+    var cx = kucing.x - kamera + 18, cy = kucing.y + 22;
+    var gl = ctx.createRadialGradient(cx, cy, 80, cx, cy, 230);
+    gl.addColorStop(0, "#2a204000"); gl.addColorStop(1, "#2a2040f5");
+    ctx.fillStyle = gl; ctx.fillRect(0, 0, 800, 400);
+  }
+  // salin ke skrin, tulisan dilukis di atas
+  ctx = skrin;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(kecil, 0, 0);
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  ctx.fillStyle = "#ffffffdd"; ctx.fillRect(8, 8, 520, 62);
+  ctx.textAlign = "left"; ctx.font = "bold 15px Arial"; ctx.fillStyle = "#1f4e79";
+  ctx.fillText("Level " + level + " / " + JUMLAH + "  " + musim().nama + "   Hearts: " + skor + " / " + (perlu || hati.length), 18, 32);
+  ctx.font = "15px Arial"; ctx.fillText(musim().tip, 18, 56);
+  if (jenis() === 4) ctx.fillText("Time: " + Math.ceil(tamatMasa / 60), 360, 56);
+  if (angin) ctx.fillText("💨 Windy!", 550, 32);
+  for (var n = 0; n < nyawa; n++) lukisHati(765 - n * 30, 24, 10, "#e0367f");
+  if (status !== "main") {
+    ctx.fillStyle = "#ffffffee"; ctx.fillRect(180, 130, 440, 130);
+    ctx.textAlign = "center"; ctx.fillStyle = "#1f4e79"; ctx.font = "italic bold 34px Arial";
+    ctx.fillText(status === "menang" ? (level === JUMLAH ? "You finished all levels! 👑" : "Level complete! 🎀") : "Try again 😿", 400, 185);
+    ctx.font = "18px Arial";
+    ctx.fillText(status === "menang" ? (level < JUMLAH ? "Press Enter for the next level." : "") : "Press Play again.", 400, 228);
+  }
+}
+
+// 60 kali sesaat, sama laju pada semua skrin
+var lepas = null, baki = 0;
+function ulang(t) {
+  if (lepas !== null) baki += Math.min(t - lepas, 100);
+  lepas = t;
+  while (baki >= 1000 / 60) { gerak(); baki -= 1000 / 60; }
+  lukis();
+  requestAnimationFrame(ulang);
+}
+// muzik dreamy original, dijana oleh browser
+var audio = null, pemain = null, urutan = 0;
+var kord = [[261.6, 329.6, 392, 493.9], [220, 261.6, 329.6, 392], [174.6, 220, 261.6, 329.6], [196, 246.9, 293.7, 329.6]];
+function not(f, bila, lama, kuat) {
+  var o = audio.createOscillator(), g = audio.createGain();
+  o.type = "sine"; o.frequency.value = f;
+  g.gain.setValueAtTime(0, bila);
+  g.gain.linearRampToValueAtTime(kuat, bila + 0.15);
+  g.gain.linearRampToValueAtTime(0, bila + lama);
+  o.connect(g); g.connect(audio.destination);
+  o.start(bila); o.stop(bila + lama);
+}
+function mainKord() {
+  var k = kord[urutan++ % kord.length], t = audio.currentTime;
+  k.forEach(function (f, i) {
+    not(f, t, 3.4, 0.035);
+    not(f * 2, t + i * 0.8, 1.2, 0.03);
+  });
+}
+// To use your own song, upload it and write its file name here, e.g. "music.m4a"
+var SONG_FILE = "";
+var song = null;
+
+function muzik(butang) {
+  if (SONG_FILE) {
+    if (!song) { song = new Audio(SONG_FILE); song.loop = true; song.volume = 0.5; }
+    if (song.paused) { song.play(); butang.textContent = "🎵 Music: On"; }
+    else { song.pause(); butang.textContent = "🎵 Music: Off"; }
+    return;
+  }
+  if (pemain) {
+    clearInterval(pemain); pemain = null; audio.close();
+    butang.textContent = "🎵 Music: Off";
+    return;
+  }
+  audio = new (window.AudioContext || window.webkitAudioContext)();
+  mainKord(); pemain = setInterval(mainKord, 3200);
+  butang.textContent = "🎵 Music: On";
+}
+mula();
+requestAnimationFrame(ulang);
+</script>
+</body>
+</html>
