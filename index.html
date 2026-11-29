@@ -3,111 +3,56 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Untuk Awak</title>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet">
+<title>Happy Birthday</title>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
 <style>
-  html, body { margin:0; height:100%; background:#000; overflow:hidden; }
-  canvas { display:block; }
-  h1 { position:fixed; top:6%; width:100%; margin:0; text-align:center; color:#FF33A3;
-       font:700 clamp(40px,11vw,80px) 'Caveat',cursive;
-       text-shadow:0 0 8px #FFC4E7,0 0 20px #FF33A3,0 0 40px #FFC4E7; }
-  canvas, h1, #ucapan { transition:opacity 1.5s; }
-  #ucapan { position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
-            box-sizing:border-box; padding:24px; text-align:center; white-space:pre-line;
-            color:#fff; opacity:0; pointer-events:none;
-            font:700 clamp(30px,7vw,56px)/1.35 'Caveat',cursive;
-            text-shadow:0 0 8px #FF33A3,0 0 24px #FFC4E7; }
-  body.tukar #ucapan { opacity:1; }
-  body.tukar h1 { opacity:0; }
-  body.tukar canvas { opacity:0.3; }
-  #masuk { position:fixed; left:50%; bottom:7%; transform:translateX(-50%); white-space:nowrap;
-           padding:14px 34px; border:2px solid #7cc4ff; border-radius:40px; cursor:pointer;
-           background:rgba(20,60,160,0.45); color:#fff; font:700 28px 'Caveat',cursive;
-           box-shadow:0 0 18px #1e6bff; transition:opacity .6s, visibility .6s; }
-  body.tukar #masuk { opacity:0; visibility:hidden; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+         background:linear-gradient(160deg,#ffe3ee,#ffc2d9); overflow-x:hidden;
+         font-family:'Dancing Script',cursive; color:#a3245c; text-align:center; }
+  #depan, #surat { position:relative; z-index:1; padding:20px; }
+  .sampul { font-size:110px; animation:goyang 1.5s ease-in-out infinite; }
+  button { font:700 26px 'Dancing Script',cursive; padding:10px 34px; border:0;
+           border-radius:40px; background:#e8487f; color:#fff; cursor:pointer; }
+  #surat { display:none; box-sizing:border-box; width:min(90vw,420px); margin:20px;
+           background:#fff; border-radius:20px; font-size:24px; line-height:1.5;
+           box-shadow:0 10px 30px rgba(163,36,92,.25); animation:naik 1s ease both; }
+  .hati { position:fixed; bottom:-40px; animation:apung linear forwards; pointer-events:none; }
+  @keyframes goyang { 50% { transform:rotate(8deg) scale(1.08); } }
+  @keyframes naik { from { opacity:0; transform:translateY(60px) scale(.8); } }
+  @keyframes apung { to { transform:translateY(-115vh) rotate(40deg); } }
 </style>
 </head>
 <body>
-<h1>Happy Birthday Nurfariah</h1>
-<canvas id="c"></canvas>
-<button id="masuk">Enter Here</button>
-<div id="ucapan">Happy birthday kakakku yang cantik. 
-  Semoga sentiasa jadi kakakku yang baik dan kayaa Aamiinn hihihi. I may not say it often, but i'm so thankful that you're my sister.
-Thank you for every little thing you do, even the things i forget to thank you for.
-I hope life is as kind to you as you deserve.
-I love you, always 🩷💕💟 !!</div>
+  <div id="depan">
+    <div class="sampul">💌</div>
+    <h2>You've got a letter</h2>
+    <button id="masuk">Enter Here</button>
+  </div>
+
+  <div id="surat">
+    <h2>Happy birthday, Nurfariah 🩷</h2>
+    <p>I may not say it often, but I'm so thankful you're my sister.</p>
+    <p>Thank you for every little thing you do, even the things I forget to thank you for.</p>
+    <p>I hope life is as kind to you as you deserve.</p>
+    <p>I love you, always 💕</p>
+  </div>
+
 <script>
-const c = document.getElementById("c"), x = c.getContext("2d");
-let W, H, S;
-function saiz() {
-  const d = window.devicePixelRatio || 1;
-  W = innerWidth; H = innerHeight;
-  c.width = W * d; c.height = H * d;
-  c.style.width = W + "px"; c.style.height = H + "px";
-  x.setTransform(d, 0, 0, d, 0, 0);
-  S = Math.min(W / 40, H / 56);
-}
-addEventListener("resize", saiz); saiz();
-
-// Titik-titik berbentuk hati
-const hati = Array.from({length:2200}, (_, i) => {
-  const t = Math.random() * Math.PI * 2;
-  const r = i < 900 ? 0.92 + Math.random() * 0.1 : Math.sqrt(Math.random());
-  return {
-    x: 16 * Math.sin(t) ** 3 * r,
-    y: -(13*Math.cos(t) - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t)) * r,
-    s: 0.8 + Math.random() * 1.8,
-    z: (Math.random() - 0.5) * 9 * Math.sqrt(Math.max(0, 1 - r * r * 0.85)),
-    f: Math.random() * 6.28
+  document.getElementById("masuk").onclick = () => {
+    document.getElementById("depan").style.display = "none";
+    document.getElementById("surat").style.display = "block";
   };
-});
-// Zarah tapak bercahaya
-const tapak = Array.from({length:700}, () => ({
-  a: Math.random() * 6.28, r: Math.sqrt(Math.random()), v: 0.2 + Math.random() * 0.6
-}));
 
-function titik(px, py, s, warna) {
-  x.fillStyle = warna;
-  x.beginPath(); x.arc(px, py, s, 0, 6.28); x.fill();
-}
-
-function lukis(ms) {
-  const t = ms / 1000;
-  x.globalCompositeOperation = "source-over";
-  x.fillStyle = "rgba(0,0,0,0.35)";
-  x.fillRect(0, 0, W, H);
-  x.globalCompositeOperation = "lighter";
-
-  const cx = W / 2, cy = H * 0.45;
-  const degup = 1 + 0.05 * Math.pow(Math.sin(t * 2.5), 6);
-
-  for (const p of hati) {
-    const kelip = 0.45 + 0.55 * Math.abs(Math.sin(t * 2 + p.f));
-    const px = p.x * Math.cos(t * 1.6) + p.z * Math.sin(t * 1.6);
-    titik(cx + px * S * degup + Math.sin(t * 3 + p.f) * 1.5,
-          cy + p.y * S * degup + Math.cos(t * 3 + p.f) * 1.5,
-          p.s, `rgba(70,150,255,${kelip})`);
-  }
-
-  const by = cy + 23 * S;
-  const g = x.createRadialGradient(cx, by * 4, 0, cx, by * 4, 12 * S);
-  g.addColorStop(0, "rgba(150,230,255,0.35)");
-  g.addColorStop(1, "rgba(0,80,255,0)");
-  x.save(); x.scale(1, 0.25);
-  titik(cx, by * 4, 12 * S, g);
-  x.restore();
-
-  for (const p of tapak) {
-    const a = p.a + t * p.v;
-    titik(cx + Math.cos(a) * p.r * 10 * S, by + Math.sin(a) * p.r * 2.5 * S,
-          1.4, "rgba(140,215,255,0.7)");
-  }
-  requestAnimationFrame(lukis);
-}
-requestAnimationFrame(lukis);
-
-// Ucapan keluar bila butang ditekan
-document.getElementById("masuk").onclick = () => document.body.classList.add("tukar");
+  setInterval(() => {
+    const h = document.createElement("div");
+    h.className = "hati";
+    h.textContent = ["🩷","💕","💟"][Math.floor(Math.random() * 3)];
+    h.style.left = Math.random() * 92 + "vw";
+    h.style.fontSize = 16 + Math.random() * 20 + "px";
+    h.style.animationDuration = 4 + Math.random() * 4 + "s";
+    h.onanimationend = () => h.remove();
+    document.body.appendChild(h);
+  }, 350);
 </script>
 </body>
 </html>
