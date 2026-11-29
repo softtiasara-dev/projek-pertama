@@ -1,20 +1,110 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <title>Muhammad Akif Asyraf</title>
-    <style>
-      body {
-        background-color: lightpink;
-        text-align: center;
-        font-family: Arial, sans-serif;
-      }
-      h1 {
-        color: lightblue;
-      }
-    </style>
-  </head>
-  <body>
-    <h1>Elooo My loveeee</h1>
-    <p>I MISS YOU SO MUCHHH</p>
-  </body>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Untuk Awak</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+  html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+  canvas { display:block; }
+  h1 { position:fixed; top:6%; width:100%; margin:0; text-align:center; color:#eaf6ff;
+       font:700 clamp(40px,11vw,80px) 'Caveat',cursive;
+       text-shadow:0 0 8px #3b9dff,0 0 20px #1e6bff,0 0 40px #1e6bff; }
+  canvas, h1, #ucapan { transition:opacity 1.5s; }
+  #ucapan { position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+            box-sizing:border-box; padding:24px; text-align:center; white-space:pre-line;
+            color:#fff; opacity:0; pointer-events:none;
+            font:700 clamp(30px,7vw,56px)/1.35 'Caveat',cursive;
+            text-shadow:0 0 8px #ff6fb5,0 0 24px #ff3d9a; }
+  body.tukar #ucapan { opacity:1; }
+  body.tukar h1 { opacity:0; }
+  body.tukar canvas { opacity:0.3; }
+  #masuk { position:fixed; left:50%; bottom:7%; transform:translateX(-50%); white-space:nowrap;
+           padding:14px 34px; border:2px solid #7cc4ff; border-radius:40px; cursor:pointer;
+           background:rgba(20,60,160,0.45); color:#fff; font:700 28px 'Caveat',cursive;
+           box-shadow:0 0 18px #1e6bff; transition:opacity .6s, visibility .6s; }
+  body.tukar #masuk { opacity:0; visibility:hidden; }
+</style>
+</head>
+<body>
+<h1>I Love You</h1>
+<canvas id="c"></canvas>
+<button id="masuk">Enter Here</button>
+<div id="ucapan">Happy birthday Nurfariah, kakakku yang cantik.
+Semoga sentiasa jadi kakakku yang baik dan kayaa Aamiinn hihihi 🩷💕💟 !!</div>
+<script>
+const c = document.getElementById("c"), x = c.getContext("2d");
+let W, H, S;
+function saiz() {
+  const d = window.devicePixelRatio || 1;
+  W = innerWidth; H = innerHeight;
+  c.width = W * d; c.height = H * d;
+  c.style.width = W + "px"; c.style.height = H + "px";
+  x.setTransform(d, 0, 0, d, 0, 0);
+  S = Math.min(W / 40, H / 56);
+}
+addEventListener("resize", saiz); saiz();
+
+// Titik-titik berbentuk hati
+const hati = Array.from({length:2200}, (_, i) => {
+  const t = Math.random() * Math.PI * 2;
+  const r = i < 900 ? 0.92 + Math.random() * 0.1 : Math.sqrt(Math.random());
+  return {
+    x: 16 * Math.sin(t) ** 3 * r,
+    y: -(13*Math.cos(t) - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t)) * r,
+    s: 0.8 + Math.random() * 1.8,
+    z: (Math.random() - 0.5) * 9 * Math.sqrt(Math.max(0, 1 - r * r * 0.85)),
+    f: Math.random() * 6.28
+  };
+});
+// Zarah tapak bercahaya
+const tapak = Array.from({length:700}, () => ({
+  a: Math.random() * 6.28, r: Math.sqrt(Math.random()), v: 0.2 + Math.random() * 0.6
+}));
+
+function titik(px, py, s, warna) {
+  x.fillStyle = warna;
+  x.beginPath(); x.arc(px, py, s, 0, 6.28); x.fill();
+}
+
+function lukis(ms) {
+  const t = ms / 1000;
+  x.globalCompositeOperation = "source-over";
+  x.fillStyle = "rgba(0,0,0,0.35)";
+  x.fillRect(0, 0, W, H);
+  x.globalCompositeOperation = "lighter";
+
+  const cx = W / 2, cy = H * 0.45;
+  const degup = 1 + 0.05 * Math.pow(Math.sin(t * 2.5), 6);
+
+  for (const p of hati) {
+    const kelip = 0.45 + 0.55 * Math.abs(Math.sin(t * 2 + p.f));
+    const px = p.x * Math.cos(t * 1.6) + p.z * Math.sin(t * 1.6);
+    titik(cx + px * S * degup + Math.sin(t * 3 + p.f) * 1.5,
+          cy + p.y * S * degup + Math.cos(t * 3 + p.f) * 1.5,
+          p.s, `rgba(70,150,255,${kelip})`);
+  }
+
+  const by = cy + 23 * S;
+  const g = x.createRadialGradient(cx, by * 4, 0, cx, by * 4, 12 * S);
+  g.addColorStop(0, "rgba(150,230,255,0.35)");
+  g.addColorStop(1, "rgba(0,80,255,0)");
+  x.save(); x.scale(1, 0.25);
+  titik(cx, by * 4, 12 * S, g);
+  x.restore();
+
+  for (const p of tapak) {
+    const a = p.a + t * p.v;
+    titik(cx + Math.cos(a) * p.r * 10 * S, by + Math.sin(a) * p.r * 2.5 * S,
+          1.4, "rgba(140,215,255,0.7)");
+  }
+  requestAnimationFrame(lukis);
+}
+requestAnimationFrame(lukis);
+
+// Ucapan keluar bila butang ditekan
+document.getElementById("masuk").onclick = () => document.body.classList.add("tukar");
+</script>
+</body>
 </html>
