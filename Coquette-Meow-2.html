@@ -341,7 +341,7 @@ function lukis() {
   if (status !== "main") {
     ctx.fillStyle = "#ffffffee"; ctx.fillRect(180, 130, 440, 130);
     ctx.textAlign = "center"; ctx.fillStyle = "#1f4e79"; ctx.font = "italic bold 34px Arial";
-    ctx.fillText(status === "menang" ? (level === JUMLAH ? "You finished all levels! 👑" : "Level complete! 🎀") : "Try again 😿", 400, 185);
+    ctx.fillText(status === "menang" ? (level === JUMLAH ? "You finished all levels! 👑" : "Yayy you win pretty ! 🩷") : "Alamak .. sokay try again 😿", 400, 185);
     ctx.font = "18px Arial";
     ctx.fillText(status === "menang" ? (level < JUMLAH ? "Press Enter for the next level." : "") : "Press Play again.", 400, 228);
   }
@@ -376,7 +376,7 @@ function mainKord() {
   });
 }
 // To use your own song, upload it and write its file name here, e.g. "music.m4a"
-var SONG_FILE = "";
+var SONG_FILE = "Apocalypse%20-%20Cigarettes%20After%20Sex%20[sEIE_BfQ67s].mp3";
 var song = null;
 
 function muzik(butang) {
